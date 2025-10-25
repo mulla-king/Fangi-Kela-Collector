@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Fangi Banana Collector</title>
+    <link rel="icon" type="image/png"
+        href="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/character-YmlZ8CUKm7ctLGMYESAhMVf5k5ddV8.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: #87CEEB;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay */
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            font-family: 'Arial Black', sans-serif;
+        }
+
+        .ui-panel {
+            position: absolute;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.8), rgba(139, 69, 19, 0.6));
+            border-radius: 15px;
+            padding: 15px;
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        .top-left {
+            top: 20px;
+            left: 20px;
+            font-size: 18px;
+            line-height: 1.8;
+        }
+
+        .top-right {
+            top: 20px;
+            right: 20px;
+            text-align: right;
+            font-size: 20px;
+            line-height: 1.8;
+        }
+
+        .rank-display {
+            font-size: 24px;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.9);
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Combo counter display */
+        .combo-display {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.9), rgba(255, 165, 0, 0.9));
+            border-radius: 10px;
+            padding: 10px 20px;
+            color: #000;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+            display: none;
+            z-index: 500;
+        }
+
+        .rank-up-notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.95), rgba(255, 165, 0, 0.95));
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            color: #000;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+            display: none;
+            z-index: 1000;
+            animation: popIn 0.5s ease;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+        }
+
+        .milestone-notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.95), rgba(255, 165, 0, 0.95));
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            color: #000;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+            display: none;
+            z-index: 1001;
+            animation: milestonePopIn 0.6s ease;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.8);
+        }
+
+        @keyframes popIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes milestonePopIn {
+            0% {
+                transform: translate(-50%, -50%) scale(0.3);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.15);
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        @keyframes comboFade {
+            0% {
+                opacity: 1;
+                transform: translateX(-50%) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) scale(0.8);
+            }
+        }
+
+        /* Start Screen */
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            pointer-events: all;
+        }
+
+        .start-content {
+            text-align: center;
+            color: white;
+            animation: fadeIn 1s ease;
+        }
+
+        .start-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+            animation: bounce 2s ease infinite;
+        }
+
+        .start-character {
+            width: 150px;
+            height: 150px;
+            margin: 20px auto;
+            display: block;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .start-bananas {
+            font-size: 40px;
+            margin: 20px 0;
+            animation: swing 2s ease-in-out infinite;
+        }
+
+        .start-instructions {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 20px 40px;
+            margin: 30px auto;
+            max-width: 400px;
+            backdrop-filter: blur(10px);
+        }
+
+        .instruction-item {
+            font-size: 18px;
+            margin: 10px 0;
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .start-prompt {
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFD700;
+            margin-top: 30px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        .start-goal {
+            font-size: 16px;
+            color: #FFF;
+            margin-top: 15px;
+            opacity: 0.9;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        @keyframes swing {
+
+            0%,
+            100% {
+                transform: rotate(-5deg);
+            }
+
+            50% {
+                transform: rotate(5deg);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.7;
+                transform: scale(1.05);
+            }
+        }
+
+        .death-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            pointer-events: all;
+        }
+
+        .death-content {
+            text-align: center;
+            color: #FF0000;
+            animation: fadeIn 1s ease;
+        }
+
+        .death-title {
+            font-size: 72px;
+            font-weight: bold;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+
+        .death-prompt {
+            font-size: 28px;
+            font-weight: bold;
+            color: #FFFFFF;
+            margin-top: 30px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        .start-character-select {
+            margin: 30px 0;
+        }
+
+        .start-character-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .start-character-grid {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .character-option {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            backdrop-filter: blur(10px);
+            min-width: 100px;
+        }
+
+        .character-option:hover {
+            transform: scale(1.05);
+            border-color: #FFD700;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .character-option.selected {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
+        }
+
+        .start-character-img {
+            width: 80px;
+            height: 80px;
+            display: block;
+            margin: 0 auto 10px;
+            filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.5));
+        }
+
+        .start-character-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+
+        .audio-start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            pointer-events: all;
+        }
+
+        .audio-start-content {
+            text-align: center;
+            color: white;
+            animation: fadeIn 1s ease;
+        }
+
+        .audio-start-icon {
+            font-size: 80px;
+            margin-bottom: 30px;
+            animation: pulse 2s ease infinite;
+        }
+
+        .audio-start-title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8);
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .audio-start-prompt {
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFFFFF;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        .end-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.9) 0%, rgba(255, 165, 0, 0.9) 100%);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            pointer-events: all;
+            overflow: hidden;
+        }
+
+        .end-content {
+            text-align: center;
+            color: white;
+            animation: fadeIn 1s ease;
+            z-index: 2001;
+        }
+
+        .end-title {
+            font-size: 96px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 6px 6px 12px rgba(0, 0, 0, 0.8),
+                0 0 30px rgba(255, 215, 0, 0.8),
+                0 0 60px rgba(255, 215, 0, 0.6);
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+            animation: winPulse 2s ease infinite;
+        }
+
+        .end-subtitle {
+            font-size: 42px;
+            font-weight: bold;
+            color: #FFFFFF;
+            text-shadow: 4px 4px 8px rgba(0, 0, 0, 0.8);
+            margin-bottom: 50px;
+            letter-spacing: 2px;
+        }
+
+        .end-stats {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            padding: 30px 60px;
+            margin: 40px auto;
+            backdrop-filter: blur(10px);
+            font-size: 28px;
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .end-stats div {
+            margin: 15px 0;
+        }
+
+        .end-prompt {
+            font-size: 32px;
+            font-weight: bold;
+            color: #FFFFFF;
+            margin-top: 50px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8);
+            animation: pulse 1.5s ease infinite;
+        }
+
+        @keyframes winPulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                text-shadow: 6px 6px 12px rgba(0, 0, 0, 0.8),
+                    0 0 30px rgba(255, 215, 0, 0.8),
+                    0 0 60px rgba(255, 215, 0, 0.6);
+            }
+
+            50% {
+                transform: scale(1.05);
+                text-shadow: 6px 6px 12px rgba(0, 0, 0, 0.8),
+                    0 0 50px rgba(255, 215, 0, 1),
+                    0 0 100px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        /* Confetti styling */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>
+</head>
+
+<body>
+    <div id="ui-container">
+        <div class="audio-start-screen" id="audio-start-screen">
+            <div class="audio-start-content">
+                <div class="audio-start-icon">🔊</div>
+                <div class="audio-start-title">FANGI BANANA COLLECTOR</div>
+                <div class="audio-start-prompt">PRESS ANY KEY OR CLICK TO START</div>
+            </div>
+        </div>
+        <div class="ui-panel top-left">
+            <div>Kela: <span id="banana-count">0</span>/5</div>
+            <div>Score: <span id="score">0</span></div>
+            <div>Difficulty: <span id="difficulty">Easy</span></div>
+            <div>Height: <span id="height">0</span>m</div>
+        </div>
+        <div class="ui-panel top-right">
+            <div class="rank-display">
+                <div id="rank-name">Noob</div>
+                <div style="font-size: 16px; margin-top: 5px;">Kela Meter <span id="level">1</span>/100</div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+        <div class="combo-display" id="combo-display">
+            Combo x<span id="combo-count">0</span>
+        </div>
+        <div class="rank-up-notification" id="rank-notification">
+            <div>KELA UP!</div>
+            <div id="new-rank" style="font-size: 28px; margin-top: 10px;"></div>
+        </div>
+        <div class="milestone-notification" id="milestone-notification">
+            <div id="milestone-text">KELA MILESTONE!</div>
+        </div>
+        <div class="start-screen" id="start-screen">
+            <div class="start-content">
+                <div class="start-title">FANGI BANANA COLLECTOR</div>
+
+                <!-- Character Selection -->
+                <div class="start-character-select">
+                    <div class="start-character-title">SELECT YOUR CHARACTER</div>
+                    <div class="start-character-grid" id="character-grid">
+                        <div class="character-option" data-character="character" data-name="Fangi">
+                            <img src="assets/character.png" alt="Fangi" class="start-character-img">
+                            <div class="start-character-name">Fangi</div>
+                        </div>
+                        <div class="character-option" data-character="character_2" data-name="Lulla g">
+                            <img src="assets/character_2.png" alt="Lulla g" class="start-character-img">
+                            <div class="start-character-name">Lulla g</div>
+                        </div>
+                        <div class="character-option" data-character="character_3" data-name="Cutie">
+                            <img src="assets/character_3.png" alt="Cutie" class="start-character-img">
+                            <div class="start-character-name">Cutie</div>
+                        </div>
+                        <div class="character-option" data-character="character_4" data-name="Mulla">
+                            <img src="assets/character_4.png" alt="Mulla" class="start-character-img">
+                            <div class="start-character-name">Mulla</div>
+                        </div>
+                        <div class="character-option" data-character="character_5" data-name="Pawde">
+                            <img src="assets/character_5.png" alt="Pawde" class="start-character-img">
+                            <div class="start-character-name">Pawde</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="start-bananas">🍌🍌🍌</div>
+                <div class="start-instructions">
+                    <div class="instruction-item">◄ ► ARROW KEYS - Move</div>
+                    <div class="instruction-item">▲ UP ARROW - Jump</div>
+                    <div class="instruction-item">F - Fullscreen</div>
+                    <div class="instruction-item">R - Change Character</div>
+                </div>
+                <div class="start-prompt" id="start-prompt" style="display: none;">PRESS ANY KEY TO START</div>
+                <div class="start-goal">Collect bananas and climb to level 100!</div>
+            </div>
+        </div>
+        <div class="death-screen" id="death-screen">
+            <div class="death-content">
+                <div class="death-title">YOU DIED!</div>
+                <div class="death-prompt">PRESS ANY KEY TO RESTART</div>
+            </div>
+        </div>
+        <div class="end-screen" id="end-screen">
+            <div class="end-content">
+                <div class="end-title">CONGRATULATIONS!</div>
+                <div class="end-subtitle">You have pwned the kela game</div>
+                <div class="end-stats">
+                    <div>Final Score: <span id="final-score">0</span></div>
+                    <div>Total Bananas: <span id="final-bananas">0</span></div>
+                </div>
+                <div class="end-prompt">PRESS ANY KEY TO RESTART</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedCharacter = 'character';
+
+        const CONFIG = {
+            WIDTH: window.innerWidth,
+            HEIGHT: window.innerHeight,
+            PLAYER_SPEED: 250,
+            PLAYER_JUMP: -700,
+            GRAVITY: 900,
+            BANANAS_PER_LEVEL: 5,
+            MAX_LEVEL: 100,
+            MAX_PLATFORMS: 2
+        };
+
+        const RANK_SYSTEM = {
+            ranks: [
+                { name: 'Noob', range: [1, 10], color: '#FFD700' },
+                { name: 'Fart', range: [11, 20], color: '#FFA500' },
+                { name: 'Pilayyer', range: [21, 30], color: '#FF8C00' },
+                { name: 'Maj', range: [31, 40], color: '#FF6347' },
+                { name: 'Cutie', range: [41, 50], color: '#FF1493' },
+                { name: 'Pawda', range: [51, 60], color: '#9370DB' },
+                { name: 'Lauda', range: [61, 70], color: '#4169E1' },
+                { name: 'Mulla', range: [71, 80], color: '#00CED1' },
+                { name: 'Fangi', range: [81, 90], color: '#32CD32' },
+                { name: 'Lulla', range: [91, 100], color: '#FFD700' }
+            ],
+            milestones: [10, 25, 50, 75, 100]
+        };
+
+        const PLATFORM_COLORS = [0x8B4513, 0xA0522D, 0xCD853F, 0xDEB887, 0xD2691E];
+
+        const AUDIO_CONFIG = {
+            bgMusic: 'audio/bgmusic.mp3',
+            collectSound: 'audio/collect.ogg',
+            jumpSound: 'audio/jump.ogg',
+            levelUpSound: 'audio/levelup.ogg',
+            rankUpSound: 'audio/rankup.opus',
+            lullaSound: 'audio/lulla.mp3',
+            deathSound: 'audio/death.mp3',
+            selectSound: 'audio/select.mp3',
+            chooseCharacterSound: 'audio/choose_character.mp3',
+            endSound: 'audio/end.mp3'
+        };
+
+        let audioState = {
+            bgMusic: null,
+            jumpSound: null,
+            collectSound: null,
+            levelUpSound: null,
+            rankUpSound: null,
+            lullaSound: null,
+            deathSound: null,
+            selectSound: null,
+            chooseCharacterSound: null,
+            endSound: null,
+            lastJumpTime: 0,
+            lastCollectTime: 0,
+            audioInitialized: false
+        };
+
+        function getRankName(level) {
+            const clamped = Math.max(1, Math.min(CONFIG.MAX_LEVEL, level));
+            const rankObj = RANK_SYSTEM.ranks.find(r => clamped >= r.range[0] && clamped <= r.range[1]);
+            return rankObj ? rankObj.name : 'Lulla';
+        }
+
+        function getDifficulty(level) {
+            if (level <= 20) return 'Easy';
+            if (level <= 40) return 'Medium';
+            if (level <= 60) return 'Hard';
+            if (level <= 80) return 'Extreme';
+            return 'Insane';
+        }
+
+        function isMilestone(level) {
+            return RANK_SYSTEM.milestones.includes(level);
+        }
+
+        function initializeAudio() {
+            if (audioState.audioInitialized) return;
+
+            try {
+                audioState.bgMusic = new Audio(AUDIO_CONFIG.bgMusic);
+                audioState.collectSound = new Audio(AUDIO_CONFIG.collectSound);
+                audioState.jumpSound = new Audio(AUDIO_CONFIG.jumpSound);
+                audioState.levelUpSound = new Audio(AUDIO_CONFIG.levelUpSound);
+                audioState.rankUpSound = new Audio(AUDIO_CONFIG.rankUpSound);
+                audioState.lullaSound = new Audio(AUDIO_CONFIG.lullaSound);
+                audioState.deathSound = new Audio(AUDIO_CONFIG.deathSound);
+                audioState.selectSound = new Audio(AUDIO_CONFIG.selectSound);
+                audioState.chooseCharacterSound = new Audio(AUDIO_CONFIG.chooseCharacterSound);
+                audioState.endSound = new Audio(AUDIO_CONFIG.endSound);
+
+                audioState.bgMusic.loop = true;
+                audioState.bgMusic.volume = 0.5;
+                audioState.collectSound.volume = 0.7;
+                audioState.jumpSound.volume = 0.6;
+                audioState.levelUpSound.volume = 0.8;
+                audioState.rankUpSound.volume = 0.8;
+                audioState.lullaSound.volume = 0.7;
+                audioState.deathSound.volume = 0.8;
+                audioState.selectSound.volume = 0.7;
+                audioState.chooseCharacterSound.volume = 0.6;
+                audioState.endSound.loop = true; // Loop end music
+                audioState.endSound.volume = 0.9;
+
+                audioState.audioInitialized = true;
+            } catch (e) {
+                // Audio initialization error
+            }
+        }
+
+        function playJumpSound() {
+            if (audioState.jumpSound && audioState.audioInitialized) {
+                try {
+                    audioState.jumpSound.currentTime = 0;
+                    audioState.jumpSound.play().catch(e => { });
+                } catch (e) {
+                    // Jump sound error
+                }
+            }
+        }
+
+        function playCollectSound() {
+            if (audioState.collectSound && audioState.audioInitialized) {
+                try {
+                    audioState.collectSound.currentTime = 0;
+                    audioState.collectSound.play().catch(e => { });
+                } catch (e) {
+                    // Collect sound error
+                }
+            }
+        }
+
+        function playRankUpSound() {
+            if (audioState.rankUpSound && audioState.audioInitialized) {
+                try {
+                    audioState.rankUpSound.currentTime = 0;
+                    audioState.rankUpSound.play().catch(e => { });
+                } catch (e) {
+                    // Rank up sound error
+                }
+            }
+        }
+
+        function playlevelUpSound() {
+            if (audioState.levelUpSound && audioState.audioInitialized) {
+                try {
+                    audioState.levelUpSound.currentTime = 0;
+                    audioState.levelUpSound.play().catch(e => { });
+                } catch (e) {
+                    // Level up sound error
+                }
+            }
+        }
+
+        function playLullaSound() {
+            if (audioState.lullaSound && audioState.audioInitialized) {
+                try {
+                    audioState.lullaSound.loop = true;  // Add this line to loop the sound
+                    audioState.lullaSound.currentTime = 0;
+                    audioState.lullaSound.play().catch(e => { });
+                } catch (e) {
+                    // Lulla sound error
+                }
+            }
+        }
+
+        function playDeathSound() {
+            if (audioState.deathSound && audioState.audioInitialized) {
+                try {
+                    audioState.deathSound.loop = true;  // Loop death sound
+                    audioState.deathSound.currentTime = 0;
+                    audioState.deathSound.play().catch(e => { });
+                } catch (e) {
+                    // Death sound error
+                }
+            }
+        }
+
+        function playSelectSound() {
+            if (audioState.selectSound && audioState.audioInitialized) {
+                try {
+                    audioState.selectSound.currentTime = 0;
+                    audioState.selectSound.play().catch(e => { });
+                } catch (e) {
+                    // Select sound error
+                }
+            }
+        }
+
+        function playChooseCharacterSound() {
+            if (audioState.chooseCharacterSound && audioState.audioInitialized) {
+                try {
+                    audioState.chooseCharacterSound.currentTime = 0;
+                    audioState.chooseCharacterSound.play().catch(e => { });
+                } catch (e) {
+                    // Choose character sound error
+                }
+            }
+        }
+
+        function playEndSound() {
+            if (audioState.endSound && audioState.audioInitialized) {
+                try {
+                    audioState.endSound.currentTime = 0;
+                    audioState.endSound.play().catch(e => { });
+                } catch (e) {
+                    // End sound error
+                }
+            }
+        }
+
+        function fadeAllAudioForRankUp() {
+            if (!audioState.audioInitialized) return;
+
+            const bg = audioState.bgMusic;
+            const sounds = [audioState.jumpSound, audioState.collectSound, audioState.levelUpSound];
+            const originalVolumes = {
+                bg: bg ? bg.volume : 0.5,
+                jump: sounds[0] ? sounds[0].volume : 0.6,
+                collect: sounds[1] ? sounds[1].volume : 0.7,
+                levelUp: sounds[2] ? sounds[2].volume : 0.8
+            };
+
+            const targetVolume = 0.01;
+            const fadeStep = 0.05;
+            const fadeInterval = 50;
+
+            // Fade down everything
+            const fadeOut = setInterval(() => {
+                if (bg && bg.volume > targetVolume) {
+                    bg.volume = Math.max(bg.volume - fadeStep, targetVolume);
+                }
+                sounds.forEach(s => {
+                    if (s && s.volume > targetVolume) {
+                        s.volume = Math.max(s.volume - fadeStep, targetVolume);
+                    }
+                });
+
+                const done =
+                    (!bg || bg.volume <= targetVolume) &&
+                    sounds.every(s => !s || s.volume <= targetVolume);
+
+                if (done) clearInterval(fadeOut);
+            }, fadeInterval);
+
+            // When rank-up sound finishes, fade everything back up
+            audioState.rankUpSound.onended = () => {
+                const fadeIn = setInterval(() => {
+                    if (bg && bg.volume < originalVolumes.bg) {
+                        bg.volume = Math.min(bg.volume + fadeStep, originalVolumes.bg);
+                    }
+                    if (sounds[0] && sounds[0].volume < originalVolumes.jump) {
+                        sounds[0].volume = Math.min(sounds[0].volume + fadeStep, originalVolumes.jump);
+                    }
+                    if (sounds[1] && sounds[1].volume < originalVolumes.collect) {
+                        sounds[1].volume = Math.min(sounds[1].volume + fadeStep, originalVolumes.collect);
+                    }
+                    if (sounds[2] && sounds[2].volume < originalVolumes.levelUp) {
+                        sounds[2].volume = Math.min(sounds[2].volume + fadeStep, originalVolumes.levelUp);
+                    }
+
+                    const done =
+                        (!bg || bg.volume >= originalVolumes.bg) &&
+                        (!sounds[0] || sounds[0].volume >= originalVolumes.jump) &&
+                        (!sounds[1] || sounds[1].volume >= originalVolumes.collect) &&
+                        (!sounds[2] || sounds[2].volume >= originalVolumes.levelUp);
+
+                    if (done) clearInterval(fadeIn);
+                }, fadeInterval);
+            };
+        }
+
+        function fadeAllAudioForLevelUp() {
+            if (!audioState.audioInitialized) return;
+
+            const bg = audioState.bgMusic;
+            const sounds = [audioState.jumpSound, audioState.collectSound];
+            const originalVolumes = {
+                bg: bg ? bg.volume : 0.5,
+                jump: sounds[0] ? sounds[0].volume : 0.6,
+                collect: sounds[1] ? sounds[1].volume : 0.7
+            };
+
+            const targetVolume = 0.05; // Fade to 20% instead of almost silent
+            const fadeStep = 0.05;
+            const fadeInterval = 50;
+
+            // Fade down background and other sounds
+            const fadeOut = setInterval(() => {
+                if (bg && bg.volume > targetVolume) {
+                    bg.volume = Math.max(bg.volume - fadeStep, targetVolume);
+                }
+                sounds.forEach(s => {
+                    if (s && s.volume > targetVolume) {
+                        s.volume = Math.max(s.volume - fadeStep, targetVolume);
+                    }
+                });
+
+                const done =
+                    (!bg || bg.volume <= targetVolume) &&
+                    sounds.every(s => !s || s.volume <= targetVolume);
+
+                if (done) clearInterval(fadeOut);
+            }, fadeInterval);
+
+            // When level-up sound finishes, fade everything back up
+            audioState.levelUpSound.onended = () => {
+                const fadeIn = setInterval(() => {
+                    if (bg && bg.volume < originalVolumes.bg) {
+                        bg.volume = Math.min(bg.volume + fadeStep, originalVolumes.bg);
+                    }
+                    if (sounds[0] && sounds[0].volume < originalVolumes.jump) {
+                        sounds[0].volume = Math.min(sounds[0].volume + fadeStep, originalVolumes.jump);
+                    }
+                    if (sounds[1] && sounds[1].volume < originalVolumes.collect) {
+                        sounds[1].volume = Math.min(sounds[1].volume + fadeStep, originalVolumes.collect);
+                    }
+
+                    const done =
+                        (!bg || bg.volume >= originalVolumes.bg) &&
+                        (!sounds[0] || sounds[0].volume >= originalVolumes.jump) &&
+                        (!sounds[1] || sounds[1].volume >= originalVolumes.collect);
+
+                    if (done) clearInterval(fadeIn);
+                }, fadeInterval);
+            };
+        }
+
+        function stopAllAudioExceptDeath() {
+            if (!audioState.audioInitialized) return;
+
+            // Stop and reset all audio except death
+            if (audioState.bgMusic) {
+                audioState.bgMusic.pause();
+                audioState.bgMusic.currentTime = 0;
+            }
+            if (audioState.jumpSound) {
+                audioState.jumpSound.pause();
+                audioState.jumpSound.currentTime = 0;
+            }
+            if (audioState.collectSound) {
+                audioState.collectSound.pause();
+                audioState.collectSound.currentTime = 0;
+            }
+            if (audioState.levelUpSound) {
+                audioState.levelUpSound.pause();
+                audioState.levelUpSound.currentTime = 0;
+            }
+            if (audioState.rankUpSound) {
+                audioState.rankUpSound.pause();
+                audioState.rankUpSound.currentTime = 0;
+            }
+            if (audioState.lullaSound) {
+                audioState.lullaSound.pause();
+                audioState.lullaSound.currentTime = 0;
+            }
+        }
+
+        function playBackgroundMusic() {
+            if (audioState.bgMusic && audioState.audioInitialized) {
+                try {
+                    audioState.bgMusic.play().catch(e => { });
+                } catch (e) {
+                    // Background music error
+                }
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#FFD700', '#FFA500', '#FF6347', '#FF1493', '#00CED1', '#32CD32'];
+            const confettiCount = 100;
+
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                    document.getElementById('end-screen').appendChild(confetti);
+
+                    setTimeout(() => confetti.remove(), 5000);
+                }, i * 30);
+            }
+        }
+
+        class GameState {
+            constructor() {
+                this.score = 0;
+                this.level = 1;
+                this.bananasCollected = 0;
+                this.bananasNeeded = CONFIG.BANANAS_PER_LEVEL;
+                this.totalBananasCollected = 0;
+                this.combo = 0;
+                this.comboTimer = 0;
+                this.comboTimeout = 5000;
+                this.maxHeight = 0;
+                this.lastJumpPressed = false;
+                this.cameraFollowEnabled = false;
+                this.gameStarted = false;
+            }
+
+            reset() {
+                this.score = 0;
+                this.level = 1;
+                this.bananasCollected = 0;
+                this.bananasNeeded = CONFIG.BANANAS_PER_LEVEL;
+                this.totalBananasCollected = 0;
+                this.combo = 0;
+                this.comboTimer = 0;
+                this.maxHeight = 0;
+                this.lastJumpPressed = false;
+                this.cameraFollowEnabled = false;
+                this.gameStarted = false;
+            }
+        }
+
+        class GameScene extends Phaser.Scene {
+            constructor() {
+                super('GameScene');
+                this.state = new GameState();
+                this.platformsCreated = 0;
+                this.lastPlatformY = 0;
+                this.platformPositions = []; // Track all platform positions
+                this.clouds = []; // Track clouds
+                this.birds = []; // Track birds
+                this.highestCloudY = 0;
+                this.highestBirdY = 0;
+                this.groundDestroyed = false; // Track if ground is destroyed
+                this.jumpCount = 0; // Track number of jumps
+            }
+
+            resetPlatformGeneration() {
+                this.platformsCreated = 0;
+                this.platformPositions = [];
+                this.highestPlatformY = CONFIG.HEIGHT - 40;
+                this.lowestPlatformY = CONFIG.HEIGHT - 20;
+                this.lastPlatformGenerationY = CONFIG.HEIGHT - 40;
+
+                // Clear old platform textures from cache to avoid conflicts
+                const textureManager = this.textures;
+                for (let i = 0; i < 1000; i++) {
+                    const textureName = `platform-${i}`;
+                    if (textureManager.exists(textureName)) {
+                        textureManager.remove(textureName);
+                    }
+                }
+            }
+
+            preload() {
+                this.load.image('character', 'assets/character.png');
+                this.load.image('character_2', 'assets/character_2.png');
+                this.load.image('character_3', 'assets/character_3.png');
+                this.load.image('character_4', 'assets/character_4.png');
+                this.load.image('character_5', 'assets/character_5.png');
+                this.load.image('banana', 'assets/banana.png');
+                this.load.image('lulla', 'assets/lulla.png');
+            }
+
+            create() {
+                // Reset platform generation data on every create
+                this.resetPlatformGeneration();
+
+                // Reset game state on every create
+                this.state.reset();
+
+                // Check if restarting after death - skip character selection
+                const skipCharacterSelection = this.registry.get('skipCharacterSelection');
+                const audioReady = this.registry.get('audioReady'); // NEW
+
+                // Hide character selection initially
+                document.getElementById('start-screen').style.display = 'none';
+
+                // Only set up audio initialization if NOT skipping character selection AND audio not ready
+                if (!skipCharacterSelection && !audioReady) {
+                    const startAudio = () => {
+                        initializeAudio();
+                        playChooseCharacterSound();
+
+                        // Hide audio start screen, show character selection
+                        document.getElementById('audio-start-screen').style.display = 'none';
+                        document.getElementById('start-screen').style.display = 'flex';
+
+                        document.removeEventListener('click', startAudio);
+                        document.removeEventListener('keydown', startAudio);
+                    };
+                    document.addEventListener('click', startAudio);
+                    document.addEventListener('keydown', startAudio);
+                } else if (!skipCharacterSelection && audioReady) {
+                    // Audio is already initialized from R key press - show character selection immediately
+                    document.getElementById('audio-start-screen').style.display = 'none';
+                    document.getElementById('start-screen').style.display = 'flex';
+                    this.registry.set('audioReady', false); // Clear the flag
+                } else {
+                    // Already died, hide audio screen immediately
+                    document.getElementById('audio-start-screen').style.display = 'none';
+                }
+
+                this.cameras.main.setBackgroundColor('#87CEEB');
+                this.add.rectangle(CONFIG.WIDTH / 2, -10000, CONFIG.WIDTH, 40000, 0x87CEEB).setDepth(-10);
+                this.cameras.main.setRoundPixels(true);
+
+                this.children.list.filter(obj => obj.texture && obj.texture.key === 'cloud')
+                    .forEach(cloud => cloud.setScrollFactor(0.5, 0));
+
+
+                this.physics.world.setBounds(0, -100000, CONFIG.WIDTH, 120000);
+
+                this.physics.world.gravity.y = CONFIG.GRAVITY;
+
+                this.createClouds();
+
+                this.startLullaSpawner();
+
+                this.platforms = this.physics.add.staticGroup();
+
+                const groundGraphics = this.make.graphics({ x: 0, y: 0, add: false });
+                groundGraphics.fillStyle(0x654321, 1);
+                groundGraphics.fillRect(0, 0, CONFIG.WIDTH, 40);
+                const groundTexture = groundGraphics.generateTexture('ground-texture', CONFIG.WIDTH, 40);
+                groundGraphics.destroy();
+
+                const groundPlatform = this.platforms.create(CONFIG.WIDTH / 2, CONFIG.HEIGHT - 20, 'ground-texture');
+                groundPlatform.setOrigin(0.5, 0.5);
+                groundPlatform.refreshBody();
+
+                this.createInitialPlatforms();
+
+                // Initialize highest platform Y after creating initial platforms
+                this.highestPlatformY = CONFIG.HEIGHT - 40;
+                this.platforms.getChildren().forEach(platform => {
+                    if (platform.y < this.highestPlatformY) {
+                        this.highestPlatformY = platform.y;
+                    }
+                });
+                console.log('[AFTER INITIAL] highestPlatformY:', this.highestPlatformY);
+
+                // Create placeholder player (will be replaced after character selection)
+                this.player = this.physics.add.sprite(CONFIG.WIDTH / 2, CONFIG.HEIGHT - 100, 'character');
+                this.player.setScale(0.25);
+                this.player.setBounce(0);
+                this.player.setDragX(600);
+                this.player.setVisible(false); // Hide until character selected
+
+                this.cameras.main.scrollY = 0;
+
+                // Create bananas FIRST
+                this.bananas = this.physics.add.group();
+                this.spawnBananas();
+
+                // NOW add colliders after bananas group exists
+                this.physics.add.collider(this.player, this.platforms);
+                this.physics.add.collider(this.bananas, this.platforms);
+                this.physics.add.overlap(this.player, this.bananas, this.collectBanana, null, this);
+
+                // Controls
+                this.cursors = this.input.keyboard.createCursorKeys();
+
+                // Update UI
+                this.updateUI();
+
+                this.cameras.main.scrollY = 0;
+
+                // Game starts paused
+                this.physics.pause();
+                this.state.gameStarted = false;
+
+                if (skipCharacterSelection) {
+                    // Clear the flag
+                    this.registry.set('skipCharacterSelection', false);
+
+                    // Use the saved character
+                    if (this.player) {
+                        this.player.destroy();
+                    }
+
+                    this.player = this.physics.add.sprite(CONFIG.WIDTH / 2, CONFIG.HEIGHT - 100, selectedCharacter);
+                    this.player.setScale(0.25);
+                    this.player.setBounce(0);
+                    this.player.setDragX(600);
+                    this.player.setVisible(true);
+
+                    // Refresh all platforms to ensure they're active
+                    this.platforms.getChildren().forEach(platform => {
+                        platform.refreshBody();
+                    });
+
+                    // RECALCULATE highestPlatformY after restart
+                    this.highestPlatformY = CONFIG.HEIGHT - 40;
+                    this.platforms.getChildren().forEach(platform => {
+                        if (platform.y < this.highestPlatformY) {
+                            this.highestPlatformY = platform.y;
+                        }
+                    });
+                    console.log('[RESTART] Recalculated highestPlatformY:', this.highestPlatformY);
+
+                    // Add colliders
+                    this.physics.add.collider(this.player, this.platforms);
+                    this.physics.add.collider(this.bananas, this.platforms);
+                    this.physics.add.overlap(this.player, this.bananas, this.collectBanana, null, this);
+
+                    // Hide start screen and start game immediately
+                    document.getElementById('start-screen').style.display = 'none';
+
+                    // Small delay before resuming to ensure everything is set up
+                    this.time.delayedCall(50, () => {
+                        this.physics.resume();
+                        this.state.gameStarted = true;
+                    });
+                } else {
+                    // Normal character selection flow
+                    let characterSelected = false;
+                    const characterOptions = document.querySelectorAll('.character-option');
+                    const startPrompt = document.getElementById('start-prompt');
+
+                    characterOptions.forEach(option => {
+                        option.addEventListener('click', () => {
+
+                            if (audioState.audioInitialized && !audioState.chooseCharacterSound.played) {
+                                playChooseCharacterSound();
+                            }
+                            // Remove selected from all
+                            characterOptions.forEach(opt => opt.classList.remove('selected'));
+
+                            // Add selected to clicked
+                            option.classList.add('selected');
+
+                            // Update selected character
+                            selectedCharacter = option.getAttribute('data-character');
+                            characterSelected = true;
+
+                            playSelectSound();
+
+                            // Destroy old player and create new one with selected character
+                            if (this.player) {
+                                this.player.destroy();
+                            }
+
+                            this.player = this.physics.add.sprite(CONFIG.WIDTH / 2, CONFIG.HEIGHT - 100, selectedCharacter);
+                            this.player.setScale(0.25);
+                            this.player.setBounce(0);
+                            this.player.setDragX(600);
+                            this.player.setVisible(true);
+
+                            // Don't adjust body at all - use default
+                            // The collider will handle keeping them on platforms
+
+                            // Add colliders
+                            this.physics.add.collider(this.player, this.platforms);
+                            this.physics.add.collider(this.bananas, this.platforms);
+                            this.physics.add.overlap(this.player, this.bananas, this.collectBanana, null, this);
+
+                            // Show prompt to start
+                            startPrompt.style.display = 'block';
+                        });
+                    });
+
+                    const startGame = () => {
+                        if (!characterSelected) return;
+                        document.getElementById('start-screen').style.display = 'none';
+                        this.physics.resume();
+                        this.state.gameStarted = true;
+                        playBackgroundMusic();
+                        this.time.delayedCall(100, () => {
+                            this.state.cameraFollowEnabled = false;
+                        });
+                        this.input.keyboard.off('keydown', startGame);
+                        this.input.off('pointerdown', startGame);
+                    };
+
+                    this.input.keyboard.on('keydown', startGame);
+                    this.input.on('pointerdown', startGame);
+                }
+
+                // R key to return to character selection
+                const handleRKey = () => {
+                    // Remove listener immediately
+                    this.input.keyboard.off('keydown-R', handleRKey);
+
+                    // Stop all audio
+                    stopAllAudioExceptDeath();
+                    if (audioState.deathSound) {
+                        audioState.deathSound.pause();
+                        audioState.deathSound.currentTime = 0;
+                    }
+                    if (audioState.endSound) {
+                        audioState.endSound.pause();
+                        audioState.endSound.currentTime = 0;
+                    }
+                    if (audioState.lullaSound) {
+                        audioState.lullaSound.pause();
+                        audioState.lullaSound.currentTime = 0;
+                    }
+
+                    // Reset all audio volumes
+                    if (audioState.bgMusic) audioState.bgMusic.volume = 0.5;
+                    if (audioState.jumpSound) audioState.jumpSound.volume = 0.6;
+                    if (audioState.collectSound) audioState.collectSound.volume = 0.7;
+                    if (audioState.levelUpSound) audioState.levelUpSound.volume = 0.8;
+                    if (audioState.rankUpSound) audioState.rankUpSound.volume = 0.8;
+
+                    // Reset jump count and ground state
+                    this.jumpCount = 0;
+                    this.groundDestroyed = false;
+
+                    // DON'T clear skipCharacterSelection - keep it as a special flag
+                    // Use a different flag to indicate we want character selection but audio is ready
+                    this.registry.set('skipCharacterSelection', false);
+                    this.registry.set('audioReady', true); // NEW FLAG
+
+                    // Reset character selection UI
+                    document.querySelectorAll('.character-option').forEach(opt => opt.classList.remove('selected'));
+                    document.getElementById('start-prompt').style.display = 'none';
+
+                    playChooseCharacterSound();
+
+                    // Restart scene
+                    this.scene.restart();
+                };
+
+                this.input.keyboard.on('keydown-R', handleRKey);
+
+                // Fullscreen toggle
+                this.input.keyboard.on('keydown-F', () => {
+                    if (this.scale.isFullscreen) this.scale.stopFullscreen();
+                    else this.scale.startFullscreen();
+                });
+            }
+
+            createClouds() {
+                // Create cloud texture once
+                const cloudGraphics = this.make.graphics({ x: 0, y: 0, add: false });
+                cloudGraphics.fillStyle(0xFFFFFF, 0.7);
+
+                cloudGraphics.fillCircle(0, 0, 30);
+                cloudGraphics.fillCircle(25, 0, 35);
+                cloudGraphics.fillCircle(50, 0, 30);
+                cloudGraphics.fillRect(-30, 0, 110, 25);
+
+                const cloudTexture = cloudGraphics.generateTexture('cloud', 110, 40);
+                cloudGraphics.destroy();
+
+                // Create bird texture - simple V shape
+                const birdGraphics = this.make.graphics({ x: 0, y: 0, add: false });
+                birdGraphics.lineStyle(2, 0x000000, 0.7);
+                // Left wing
+                birdGraphics.beginPath();
+                birdGraphics.moveTo(0, 8);
+                birdGraphics.lineTo(15, 2);
+                birdGraphics.strokePath();
+                // Right wing
+                birdGraphics.beginPath();
+                birdGraphics.moveTo(15, 2);
+                birdGraphics.lineTo(30, 8);
+                birdGraphics.strokePath();
+                const birdTexture = birdGraphics.generateTexture('bird', 30, 10);
+                birdGraphics.destroy();
+
+                // Create initial clouds at game start
+                this.clouds = [];
+                this.birds = [];
+
+                for (let i = 0; i < 12; i++) {
+                    this.createCloud(
+                        Phaser.Math.Between(0, CONFIG.WIDTH),
+                        Phaser.Math.Between(50, CONFIG.HEIGHT * 0.4)
+                    );
+                }
+
+                // Create initial birds
+                for (let i = 0; i < 6; i++) {
+                    this.createBird(
+                        Phaser.Math.Between(0, CONFIG.WIDTH),
+                        Phaser.Math.Between(100, CONFIG.HEIGHT * 0.5)
+                    );
+                }
+
+                // Track highest cloud/bird Y position
+                this.highestCloudY = 50;
+                this.highestBirdY = 100;
+            }
+
+            createCloud(x, y) {
+                const cloud = this.add.image(x, y, 'cloud');
+                cloud.setAlpha(Phaser.Math.FloatBetween(0.5, 0.7));
+                cloud.setDepth(-1);
+                cloud.setScrollFactor(0.3); // Parallax effect
+
+                // Slow drift animation
+                this.tweens.add({
+                    targets: cloud,
+                    x: cloud.x + Phaser.Math.Between(100, 300),
+                    duration: Phaser.Math.Between(20000, 35000),
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'Linear'
+                });
+
+                this.clouds.push(cloud);
+                return cloud;
+            }
+
+            createBird(x, y) {
+                const bird = this.add.image(x, y, 'bird');
+                bird.setAlpha(0.6);
+                bird.setDepth(-1);
+                bird.setScrollFactor(0.4); // Slightly different parallax than clouds
+                bird.setScale(Phaser.Math.FloatBetween(0.8, 1.2));
+
+                // Bird flying animation - flap wings
+                this.tweens.add({
+                    targets: bird,
+                    scaleY: 0.7,
+                    duration: 300,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut'
+                });
+
+                // Bird movement - fly across screen
+                const direction = Phaser.Math.Between(0, 1) === 0 ? 1 : -1;
+                const startX = direction === 1 ? -50 : CONFIG.WIDTH + 50;
+                bird.x = startX;
+
+                this.tweens.add({
+                    targets: bird,
+                    x: direction === 1 ? CONFIG.WIDTH + 50 : -50,
+                    y: y + Phaser.Math.Between(-30, 30),
+                    duration: Phaser.Math.Between(15000, 25000),
+                    onComplete: () => {
+                        // Restart bird from opposite side
+                        bird.x = startX;
+                        bird.y = y + Phaser.Math.Between(-50, 50);
+                        this.tweens.add({
+                            targets: bird,
+                            x: direction === 1 ? CONFIG.WIDTH + 50 : -50,
+                            y: bird.y + Phaser.Math.Between(-30, 30),
+                            duration: Phaser.Math.Between(15000, 25000),
+                            repeat: -1
+                        });
+                    }
+                });
+
+                this.birds.push(bird);
+                return bird;
+            }
+
+            startLullaSpawner() {
+                const spawnLulla = () => {
+                    // Only spawn if game has started
+                    if (!this.state.gameStarted) {
+                        // Check again after a delay
+                        this.time.delayedCall(1000, spawnLulla);
+                        return;
+                    }
+
+                    // Random Y position within visible camera area
+                    const cameraTop = this.cameras.main.scrollY;
+                    const cameraBottom = cameraTop + CONFIG.HEIGHT;
+                    const y = Phaser.Math.Between(cameraTop + 100, cameraBottom - 100);
+
+                    // Randomize direction and starting position
+                    const direction = Phaser.Math.Between(0, 3); // 0=left-to-right, 1=right-to-left, 2=diagonal-down, 3=diagonal-up
+                    let startX, startY, endX, endY;
+
+                    switch (direction) {
+                        case 0: // Left to right
+                            startX = -100;
+                            startY = y;
+                            endX = CONFIG.WIDTH + 100;
+                            endY = y;
+                            break;
+                        case 1: // Right to left
+                            startX = CONFIG.WIDTH + 100;
+                            startY = y;
+                            endX = -100;
+                            endY = y;
+                            break;
+                        case 2: // Diagonal down (left to right)
+                            startX = -100;
+                            startY = y - 200;
+                            endX = CONFIG.WIDTH + 100;
+                            endY = y + 200;
+                            break;
+                        case 3: // Diagonal up (right to left)
+                            startX = CONFIG.WIDTH + 100;
+                            startY = y + 200;
+                            endX = -100;
+                            endY = y - 200;
+                            break;
+                    }
+
+                    // Create Lulla as a physics sprite
+                    const lulla = this.physics.add.sprite(startX, startY, 'lulla');
+                    lulla.setScale(0.3);
+                    lulla.setDepth(-2);
+                    lulla.setAlpha(0.8);
+                    lulla.body.setAllowGravity(false);
+
+                    // Add collision with player
+                    this.physics.add.overlap(this.player, lulla, () => {
+                        stopAllAudioExceptDeath();
+                        this.physics.pause();
+                        this.state.gameStarted = false;
+                        playDeathSound();
+
+                        const deathScreen = document.getElementById('death-screen');
+                        deathScreen.style.display = 'flex';
+
+                        const restartGame = () => {
+                            deathScreen.style.display = 'none';
+                            document.getElementById('audio-start-screen').style.display = 'none';
+                            this.registry.set('skipCharacterSelection', true);
+
+                            if (audioState.deathSound) {
+                                audioState.deathSound.pause();
+                                audioState.deathSound.currentTime = 0;
+                                audioState.deathSound.loop = false;
+                            }
+
+                            if (audioState.bgMusic) audioState.bgMusic.volume = 0.5;
+                            if (audioState.jumpSound) audioState.jumpSound.volume = 0.6;
+                            if (audioState.collectSound) audioState.collectSound.volume = 0.7;
+                            if (audioState.levelUpSound) audioState.levelUpSound.volume = 0.8;
+                            if (audioState.rankUpSound) audioState.rankUpSound.volume = 0.8;
+
+                            // Reset jump count
+                            this.jumpCount = 0;
+                            this.groundDestroyed = false;
+
+                            playBackgroundMusic();
+                            this.scene.restart();
+
+                            this.input.keyboard.off('keydown', restartGame);
+                            this.input.off('pointerdown', restartGame);
+                        };
+
+                        this.input.keyboard.once('keydown', restartGame);
+                        this.input.once('pointerdown', restartGame);
+                    });
+
+                    playLullaSound();
+
+                    // Calculate duration based on level with random speed variation
+                    const baseDuration = 5000;
+                    const minDuration = 1500;
+                    const levelSpeedReduction = this.state.level * 30;
+                    const calculatedDuration = Math.max(minDuration, baseDuration - levelSpeedReduction);
+
+                    // Add random speed variation (±30%)
+                    const speedVariation = Phaser.Math.FloatBetween(0.7, 1.3);
+                    const duration = calculatedDuration * speedVariation;
+
+                    // Animate across screen
+                    this.tweens.add({
+                        targets: lulla,
+                        x: endX,
+                        y: endY,
+                        duration: duration,
+                        ease: 'Linear',
+                        onComplete: () => {
+                            if (audioState.lullaSound && audioState.audioInitialized) {
+                                audioState.lullaSound.pause();
+                                audioState.lullaSound.currentTime = 0;
+                            }
+                            lulla.destroy();
+                        }
+                    });
+
+                    // Schedule next Lulla with random delay
+                    const baseSpawnDelay = 15000;
+                    const minSpawnDelay = 5000;
+                    const levelSpawnReduction = this.state.level * 100;
+                    const calculatedSpawnDelay = Math.max(minSpawnDelay, baseSpawnDelay - levelSpawnReduction);
+                    const nextSpawnDelay = Phaser.Math.Between(calculatedSpawnDelay - 3000, calculatedSpawnDelay + 3000);
+
+                    this.time.delayedCall(nextSpawnDelay, spawnLulla);
+                };
+
+                // Start first spawn after 10 seconds
+                this.time.delayedCall(10000, spawnLulla);
+            }
+
+            createInitialPlatforms() {
+                const playerStartY = CONFIG.HEIGHT - 100;
+                let currentY = playerStartY;
+
+                // Create 5 levels, each with 2-3 platforms
+                for (let level = 0; level < 5; level++) {
+                    const verticalSpacing = Phaser.Math.Between(140, 160);
+                    currentY = currentY - verticalSpacing;
+
+                    // Number of platforms in this horizontal level
+                    const platformsInLevel = Phaser.Math.Between(2, 3);
+
+                    // Divide screen width into sections for this level - BACK TO ORIGINAL
+                    const sectionWidth = (CONFIG.WIDTH - 300) / platformsInLevel; // Changed back from 400
+                    const platformsThisLevel = [];
+
+                    for (let i = 0; i < platformsInLevel; i++) {
+                        // Place platforms across the horizontal level
+                        const sectionStart = 150 + (i * sectionWidth); // Changed back from 200
+                        const sectionEnd = sectionStart + sectionWidth;
+
+                        let x = Phaser.Math.Between(sectionStart, sectionEnd);
+                        const yVariation = Phaser.Math.Between(-10, 10);
+                        const finalY = currentY + yVariation;
+
+                        // Check against platforms already created in this level
+                        let attempts = 0;
+                        let validPosition = false;
+                        const minHorizontalDistance = 220;
+
+                        while (!validPosition && attempts < 10) {
+                            validPosition = true;
+
+                            // Check against other platforms in this same level
+                            for (const platform of platformsThisLevel) {
+                                const horizontalDist = Math.abs(platform.x - x);
+                                const verticalDist = Math.abs(platform.y - finalY);
+
+                                // If on same horizontal level and too close horizontally
+                                if (verticalDist < 30 && horizontalDist < minHorizontalDistance) {
+                                    validPosition = false;
+                                    x = Phaser.Math.Between(sectionStart, sectionEnd);
+                                    attempts++;
+                                    break;
+                                }
+                            }
+
+                            // Also check against ALL previously created platforms
+                            for (const prevPlatform of this.platformPositions) {
+                                const horizontalDist = Math.abs(prevPlatform.x - x);
+                                const verticalDist = Math.abs(prevPlatform.y - finalY);
+
+                                if (verticalDist < 130 && horizontalDist < minHorizontalDistance) {
+                                    validPosition = false;
+                                    x = Phaser.Math.Between(sectionStart, sectionEnd);
+                                    attempts++;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (validPosition) {
+                            this.createColoredPlatform(x, finalY);
+                            platformsThisLevel.push({ x, y: finalY });
+                        }
+                    }
+                }
+            }
+
+            createColoredPlatform(x, y) {
+                x = Phaser.Math.Clamp(x, 100, CONFIG.WIDTH - 100);
+
+                const color = Phaser.Utils.Array.GetRandom(PLATFORM_COLORS);
+                const graphics = this.make.graphics({ x: 0, y: 0, add: false });
+                graphics.fillStyle(color, 1);
+                graphics.fillRect(0, 0, 200, 20);
+                graphics.fillStyle(0xFFFFFF, 0.3);
+                graphics.fillRect(0, 0, 200, 5);
+
+                const textureName = `platform-${this.platformsCreated}`;
+                const texture = graphics.generateTexture(textureName, 200, 20);
+                graphics.destroy();
+
+                const platform = this.platforms.create(x, y, textureName);
+                platform.setOrigin(0.5, 0.5);
+                platform.refreshBody();
+
+                // Track this platform's position
+                this.platformPositions.push({ x: x, y: y, id: this.platformsCreated });
+
+                if (y < this.highestPlatformY) {
+                    this.highestPlatformY = y;
+                }
+
+                this.platformsCreated++;
+
+                return platform; // Return the platform for reference
+            }
+
+            spawnBananas(newPlatforms = null) {
+                // If specific platforms are passed, only add bananas there.
+                const targets = newPlatforms || this.platforms.getChildren();
+
+                targets.forEach(platform => {
+                    // Skip ground or very low platforms
+                    if (platform.y < CONFIG.HEIGHT - 50) {
+                        // Check if this platform already has a banana nearby (prevent duplicate)
+                        const nearbyBanana = this.bananas.getChildren().some(b =>
+                            Math.abs(b.x - platform.x) < 50 && Math.abs(b.y - (platform.y - 40)) < 30
+                        );
+                        if (!nearbyBanana && Phaser.Math.Between(0, 1) === 1) {
+                            const bananaCount = Phaser.Math.Between(1, 2);
+                            for (let i = 0; i < bananaCount; i++) {
+                                const x = Phaser.Math.Between(platform.x - 80, platform.x + 80);
+                                const y = platform.y - 40;
+                                const banana = this.bananas.create(x, y, 'banana').setScale(0.15);
+                                banana.setBounce(0.1);
+                            }
+                        }
+                    }
+                });
+            }
+
+
+            collectBanana(player, banana) {
+                banana.destroy();
+
+                this.state.combo += 1;
+                this.state.comboTimer = this.state.comboTimeout;
+
+                const baseScore = 10;
+                const comboMultiplier = 1 + (this.state.combo * 0.1);
+                const earnedScore = Math.floor(baseScore * comboMultiplier);
+
+                this.state.score += earnedScore;
+                this.state.bananasCollected += 1;
+                this.state.totalBananasCollected += 1;
+
+                playCollectSound();
+
+                this.showComboDisplay();
+                this.updateUI();
+
+                if (this.state.bananasCollected >= this.state.bananasNeeded) {
+                    this.levelUp();
+                }
+            }
+
+            showComboDisplay() {
+                const comboDisplay = document.getElementById('combo-display');
+                const comboCount = document.getElementById('combo-count');
+
+                if (this.state.combo > 1) {
+                    comboCount.textContent = this.state.combo;
+                    comboDisplay.style.display = 'block';
+                    comboDisplay.style.animation = 'none';
+                    setTimeout(() => {
+                        comboDisplay.style.animation = 'comboFade 0.5s ease forwards';
+                    }, 10);
+                }
+            }
+
+            levelUp() {
+                const previousLevel = this.state.level;
+                const previousRank = getRankName(previousLevel);
+
+                this.state.level += 1;
+                this.state.bananasCollected = 0;
+                this.state.combo = 0;
+
+                // Check if reached level 100 - GAME WON!
+                if (this.state.level > 100) {
+                    this.showEndScreen();
+                    return;
+                }
+
+                const newRank = getRankName(this.state.level);
+                const rankChanged = previousRank !== newRank;
+
+                // Check if rank name actually changed (not just level up)
+                if (rankChanged) {
+                    // Rank changed - play rank up sound with fade
+                    fadeAllAudioForRankUp();
+                    playRankUpSound();
+
+                    if (isMilestone(this.state.level)) {
+                        this.showMilestoneNotification();
+                    } else {
+                        this.showRankUpNotification();
+                    }
+                } else {
+                    fadeAllAudioForLevelUp();
+                    playlevelUpSound();
+                }
+
+                this.spawnBananas();
+                this.updateUI();
+            }
+
+            showRankUpNotification() {
+                const notification = document.getElementById('rank-notification');
+                const newRankElement = document.getElementById('new-rank');
+                const rankName = getRankName(this.state.level);
+
+                newRankElement.textContent = rankName;
+                notification.style.display = 'block';
+
+                setTimeout(() => {
+                    notification.style.animation = 'fadeOut 0.5s ease';
+                    setTimeout(() => {
+                        notification.style.display = 'none';
+                        notification.style.animation = 'popIn 0.5s ease';
+                    }, 500);
+                }, 2000);
+            }
+
+            showMilestoneNotification() {
+                const notification = document.getElementById('milestone-notification');
+                const milestoneText = document.getElementById('milestone-text');
+                const rankName = getRankName(this.state.level);
+
+                milestoneText.textContent = `LEVEL ${this.state.level} MILESTONE!\n${rankName}`;
+                notification.style.display = 'block';
+
+                setTimeout(() => {
+                    notification.style.animation = 'fadeOut 0.5s ease';
+                    setTimeout(() => {
+                        notification.style.display = 'none';
+                        notification.style.animation = 'milestonePopIn 0.6s ease';
+                    }, 500);
+                }, 3000);
+            }
+
+            showEndScreen() {
+                // Stop all game audio
+                stopAllAudioExceptDeath();
+                if (audioState.deathSound) {
+                    audioState.deathSound.pause();
+                    audioState.deathSound.currentTime = 0;
+                }
+
+                // Pause game
+                this.physics.pause();
+                this.state.gameStarted = false;
+
+                // Play end music
+                playEndSound();
+
+                // Show end screen with stats
+                const endScreen = document.getElementById('end-screen');
+                document.getElementById('final-score').textContent = this.state.score;
+                document.getElementById('final-bananas').textContent = this.state.totalBananasCollected;
+                endScreen.style.display = 'flex';
+
+                // Create confetti
+                createConfetti();
+
+                // Add fireworks effect (repeated confetti bursts)
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => createConfetti(), i * 1000);
+                }
+
+                // Restart game handler
+                const restartGame = () => {
+                    endScreen.style.display = 'none';
+
+                    // Stop end music
+                    if (audioState.endSound) {
+                        audioState.endSound.pause();
+                        audioState.endSound.currentTime = 0;
+                        audioState.endSound.loop = false;
+                    }
+
+                    // Reset volumes
+                    if (audioState.bgMusic) audioState.bgMusic.volume = 0.5;
+                    if (audioState.jumpSound) audioState.jumpSound.volume = 0.6;
+                    if (audioState.collectSound) audioState.collectSound.volume = 0.7;
+                    if (audioState.levelUpSound) audioState.levelUpSound.volume = 0.8;
+                    if (audioState.rankUpSound) audioState.rankUpSound.volume = 0.8;
+
+                    // Reset jump count and ground state
+                    this.jumpCount = 0;
+                    this.groundDestroyed = false;
+
+                    // Clear character selection to force new selection
+                    this.registry.set('skipCharacterSelection', false);
+                    this.registry.set('audioReady', true); // Audio is already initialized
+
+                    // Reset character selection UI
+                    document.querySelectorAll('.character-option').forEach(opt => opt.classList.remove('selected'));
+                    document.getElementById('start-prompt').style.display = 'none';
+
+                    // Show character selection screen
+                    document.getElementById('start-screen').style.display = 'flex';
+                    document.getElementById('audio-start-screen').style.display = 'none';
+
+                    playChooseCharacterSound();
+
+                    this.scene.restart();
+
+                    this.input.keyboard.off('keydown', restartGame);
+                    this.input.off('pointerdown', restartGame);
+                };
+
+                this.input.keyboard.once('keydown', restartGame);
+                this.input.once('pointerdown', restartGame);
+            }
+
+            updateUI() {
+                document.getElementById('banana-count').textContent = this.state.bananasCollected;
+                document.getElementById('score').textContent = this.state.score;
+                document.getElementById('level').textContent = this.state.level;
+                document.getElementById('rank-name').textContent = getRankName(this.state.level);
+                document.getElementById('difficulty').textContent = getDifficulty(this.state.level);
+
+                const heightClimbed = Math.max(0, Math.floor((CONFIG.HEIGHT - 100 - this.player.y) / 100));
+                document.getElementById('height').textContent = heightClimbed;
+
+                const progress = (this.state.bananasCollected / this.state.bananasNeeded) * 100;
+                document.getElementById('progress-fill').style.width = progress + '%';
+            }
+
+            update() {
+                if (!this.state.gameStarted) {
+                    return;
+                }
+                // === CAMERA FOLLOW ===
+                // WITH immediate follow when going up:
+                const targetCameraY = this.player.y - CONFIG.HEIGHT / 2;
+                // Follow immediately when going up, smooth when going down
+                if (this.player.body.velocity.y < 0) {
+                    this.cameras.main.scrollY = targetCameraY;
+                } else {
+                    this.cameras.main.scrollY = Phaser.Math.Linear(this.cameras.main.scrollY, targetCameraY, 0.1);
+                }
+
+                // === DESTROY GROUND PLATFORM AFTER 5 JUMPS ===
+                if (!this.groundDestroyed && this.jumpCount >= 5) {
+                    // Player has jumped 5 times, destroy ground platform
+                    const groundPlatform = this.platforms.getChildren().find(p => p.y >= CONFIG.HEIGHT - 20);
+                    if (groundPlatform) {
+                        groundPlatform.destroy();
+                        this.groundDestroyed = true;
+                    }
+                }
+
+                // === COMBO TIMER ===
+                if (this.state.combo > 0) {
+                    this.state.comboTimer -= this.game.loop.delta;
+                    if (this.state.comboTimer <= 0) {
+                        this.state.combo = 0;
+                        document.getElementById('combo-display').style.display = 'none';
+                    }
+                }
+
+                // === FIXED INFINITE PLATFORM GENERATION (UPWARD CLIMB STYLE) ===
+
+                // Camera position
+                const cameraTop = this.cameras.main.scrollY;
+                const generationThreshold = cameraTop - 300;
+
+                // Generate platforms ABOVE when camera approaches the highest platform
+                if (this.highestPlatformY > generationThreshold) {
+                    const verticalSpacing = Phaser.Math.Between(160, 180);
+                    const newY = this.highestPlatformY - verticalSpacing;
+
+                    // Create platforms for this level
+                    const platformsInLevel = Phaser.Math.Between(2, 3);
+                    const sectionWidth = (CONFIG.WIDTH - 300) / platformsInLevel;
+                    const createdPlatforms = [];
+
+                    for (let i = 0; i < platformsInLevel; i++) {
+                        const sectionStart = 150 + (i * sectionWidth);
+                        const sectionEnd = sectionStart + sectionWidth;
+                        let x = Phaser.Math.Between(sectionStart, sectionEnd);
+                        const yVariation = Phaser.Math.Between(-10, 10);
+                        const finalY = newY + yVariation;
+
+                        // Check against ALL existing platforms
+                        const minHorizontalDistance = 200; // Platform width (200) - small overlap allowed
+                        const minVerticalDistance = 130;
+
+                        let attempts = 0;
+                        let validPosition = false;
+
+                        while (!validPosition && attempts < 10) {
+                            validPosition = true;
+
+                            // Check against all tracked platforms
+                            for (const existingPlatform of this.platformPositions) {
+                                const verticalDist = Math.abs(existingPlatform.y - finalY);
+                                const horizontalDist = Math.abs(existingPlatform.x - x);
+
+                                // Too close vertically and horizontally
+                                if (verticalDist < minVerticalDistance && horizontalDist < minHorizontalDistance) {
+                                    validPosition = false;
+                                    // Try a new X position in this section
+                                    x = Phaser.Math.Between(sectionStart, sectionEnd);
+                                    attempts++;
+                                    break;
+                                }
+
+                                // On same horizontal level (within 30px vertically) - check horizontal overlap
+                                if (verticalDist < 30 && horizontalDist < minHorizontalDistance) {
+                                    validPosition = false;
+                                    x = Phaser.Math.Between(sectionStart, sectionEnd);
+                                    attempts++;
+                                    break;
+                                }
+                            }
+
+                            // Also check against platforms we just created in this batch
+                            for (const newPlatform of createdPlatforms) {
+                                const verticalDist = Math.abs(newPlatform.y - finalY);
+                                const horizontalDist = Math.abs(newPlatform.x - x);
+
+                                if (verticalDist < 30 && horizontalDist < minHorizontalDistance) {
+                                    validPosition = false;
+                                    x = Phaser.Math.Between(sectionStart, sectionEnd);
+                                    attempts++;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (validPosition) {
+                            this.createColoredPlatform(x, finalY);
+                            createdPlatforms.push({ x, y: finalY });
+                        }
+                    }
+
+                    if (createdPlatforms.length > 0) {
+                        // Update highest platform Y
+                        this.highestPlatformY = newY;
+
+                        // Spawn bananas on new platforms
+                        const justCreated = this.platforms.getChildren().slice(-createdPlatforms.length);
+                        this.spawnBananas(justCreated);
+                    }
+                }
+
+                // === CLEAN UP OLD PLATFORMS BELOW CAMERA ===
+                const cameraBottom = this.cameras.main.scrollY + CONFIG.HEIGHT;
+                this.platforms.getChildren().forEach(platform => {
+                    // Don't destroy the ground platform
+                    if (platform.y > cameraBottom + 1000 && platform.y < CONFIG.HEIGHT - 20) {
+                        // Remove from tracking array
+                        const index = this.platformPositions.findIndex(p =>
+                            Math.abs(p.x - platform.x) < 10 && Math.abs(p.y - platform.y) < 10
+                        );
+                        if (index !== -1) {
+                            this.platformPositions.splice(index, 1);
+                        }
+                        platform.destroy();
+                    }
+                });
+
+                // === GENERATE CLOUDS AND BIRDS AS WE CLIMB ===
+                const cloudGenerationThreshold = cameraTop - 400;
+                const birdGenerationThreshold = cameraTop - 500;
+
+                // Generate new clouds above
+                if (this.highestCloudY > cloudGenerationThreshold) {
+                    const numClouds = Phaser.Math.Between(2, 4);
+                    for (let i = 0; i < numClouds; i++) {
+                        const newCloudY = this.highestCloudY - Phaser.Math.Between(200, 400);
+                        const newCloudX = Phaser.Math.Between(0, CONFIG.WIDTH);
+                        this.createCloud(newCloudX, newCloudY);
+                    }
+                    this.highestCloudY = this.highestCloudY - 300;
+                }
+
+                // Generate new birds above
+                if (this.highestBirdY > birdGenerationThreshold) {
+                    const numBirds = Phaser.Math.Between(1, 3);
+                    for (let i = 0; i < numBirds; i++) {
+                        const newBirdY = this.highestBirdY - Phaser.Math.Between(300, 500);
+                        const newBirdX = Phaser.Math.Between(0, CONFIG.WIDTH);
+                        this.createBird(newBirdX, newBirdY);
+                    }
+                    this.highestBirdY = this.highestBirdY - 400;
+                }
+
+                // Clean up old clouds below camera
+                this.clouds = this.clouds.filter(cloud => {
+                    const cloudWorldY = cloud.y + (this.cameras.main.scrollY * (1 - cloud.scrollFactorY));
+                    if (cloudWorldY > cameraBottom + 500) {
+                        cloud.destroy();
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Clean up old birds below camera
+                this.birds = this.birds.filter(bird => {
+                    const birdWorldY = bird.y + (this.cameras.main.scrollY * (1 - bird.scrollFactorY));
+                    if (birdWorldY > cameraBottom + 500) {
+                        bird.destroy();
+                        return false;
+                    }
+                    return true;
+                });
+
+                // === PLAYER MOVEMENT ===
+                if (this.cursors.left.isDown) {
+                    this.player.setVelocityX(-CONFIG.PLAYER_SPEED);
+                    this.player.setFlipX(true);
+                } else if (this.cursors.right.isDown) {
+                    this.player.setVelocityX(CONFIG.PLAYER_SPEED);
+                    this.player.setFlipX(false);
+                } else {
+                    this.player.setVelocityX(0);
+                }
+
+                // Drop through platform with down key
+                if (this.cursors.down.isDown && this.player.body.touching.down) {
+                    // Check if player is on ground platform (don't allow drop from ground)
+                    const standingPlatform = this.platforms.getChildren().find(platform => {
+                        const platformTop = platform.y - 10;
+                        const platformBottom = platform.y + 10;
+                        const playerBottom = this.player.y + (this.player.height * this.player.scaleY) / 2;
+
+                        return playerBottom >= platformTop && playerBottom <= platformBottom &&
+                            this.player.x >= platform.x - 100 && this.player.x <= platform.x + 100;
+                    });
+
+                    // Only drop if not on ground platform
+                    if (standingPlatform && standingPlatform.y < CONFIG.HEIGHT - 30) {
+                        // Temporarily disable collision with platforms
+                        this.player.body.checkCollision.down = false;
+
+                        // Push player down slightly to get through platform
+                        this.player.setVelocityY(300);
+
+                        // Re-enable collision after a short delay
+                        this.time.delayedCall(200, () => {
+                            if (this.player && this.player.body) {
+                                this.player.body.checkCollision.down = true;
+                            }
+                        });
+                    }
+                }
+
+                if (this.cursors.up.isDown && this.player.body.touching.down) {
+                    if (!this.state.lastJumpPressed) {
+                        this.player.setVelocityY(CONFIG.PLAYER_JUMP);
+                        playJumpSound();
+                        this.state.lastJumpPressed = true;
+                        this.jumpCount++; // Increment jump counter
+                    }
+                } else {
+                    this.state.lastJumpPressed = false;
+                }
+
+                // === DEATH WHEN FALLING ===
+                // If ground is destroyed and player falls below screen, they die
+                if (this.groundDestroyed && this.player.y > cameraBottom + 50) {
+                    stopAllAudioExceptDeath();
+                    this.physics.pause();
+                    this.state.gameStarted = false;
+                    playDeathSound();
+
+                    const deathScreen = document.getElementById('death-screen');
+                    deathScreen.style.display = 'flex';
+
+                    const restartGame = () => {
+                        deathScreen.style.display = 'none';
+                        document.getElementById('audio-start-screen').style.display = 'none';
+                        this.registry.set('skipCharacterSelection', true);
+
+                        if (audioState.deathSound) {
+                            audioState.deathSound.pause();
+                            audioState.deathSound.currentTime = 0;
+                            audioState.deathSound.loop = false;
+                        }
+
+                        if (audioState.bgMusic) audioState.bgMusic.volume = 0.5;
+                        if (audioState.jumpSound) audioState.jumpSound.volume = 0.6;
+                        if (audioState.collectSound) audioState.collectSound.volume = 0.7;
+                        if (audioState.levelUpSound) audioState.levelUpSound.volume = 0.8;
+                        if (audioState.rankUpSound) audioState.rankUpSound.volume = 0.8;
+
+                        // Reset jump count
+                        this.jumpCount = 0;
+                        this.groundDestroyed = false;
+
+                        playBackgroundMusic();
+                        this.scene.restart();
+
+                        this.input.keyboard.off('keydown', restartGame);
+                        this.input.off('pointerdown', restartGame);
+                    };
+
+                    this.input.keyboard.once('keydown', restartGame);
+                    this.input.once('pointerdown', restartGame);
+                }
+            }
+        }
+
+        const game = new Phaser.Game({
+            type: Phaser.AUTO,
+            width: CONFIG.WIDTH,
+            height: CONFIG.HEIGHT,
+            physics: { default: 'arcade', arcade: { gravity: { y: CONFIG.GRAVITY }, debug: false } },
+            scene: [GameScene],
+            scale: {
+                mode: Phaser.Scale.FIT,
+                autoCenter: Phaser.Scale.CENTER_BOTH,
+                expandParent: true
+            }
+        });
+    </script>
+</body>
+
+</html>
